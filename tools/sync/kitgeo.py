@@ -1,12 +1,32 @@
 """RUMO v8 조립 키트 — 부품 형상(탭·홈 포함)·런너 배치·게이트·조립 점검의 단일 원본.
-좌표: mm, y 위쪽. 런너 좌표는 x -132..132, y 0..217 (안쪽 구멍 -126..126 × 6..211)."""
+박스: 바닥 200 × 깊이 220 × 벽 178 (지붕 꼭대기 236, 경사 30°) — 12/2 실물 크기 조정.
+좌표: mm, y 위쪽. 박스 x는 가운데 0 (안쪽 -97..97), z는 뒷벽 바깥 0 → 문 220.
+런너 좌표는 x -96..96, y 0..212 (안쪽 구멍 -93.5..93.5 × 2.5..209.5)."""
 import math
 from shapely.geometry import Polygon, box as sbox
 from shapely import affinity
 
 KT, T = 5, 3
-TAN = 78 / 135
-RUN_W, RUN_H, IN = 264, 217, (-126, 6, 126, 211)
+BW, BD, BTOP = 200, 220, 236
+HW = BW / 2
+BR = round(HW * 78 / 135, 2)            # 지붕 높이 57.78 (경사 30° 그대로)
+BH = BTOP - BR                          # 벽 178.22
+TAN = BR / HW
+IX = HW - T                             # 안쪽 벽면 x = ±97
+def roof_in(x): return BH + (HW - abs(x)) * TAN     # 지붕 안쪽 면 높이
+RUN_W, RUN_H, IN = 192, 212, (-93.5, 2.5, 93.5, 209.5)
+
+# 안쪽 배치 (박스 x): 아치 패널 | 칸막이 | 선반칸 40 (오른쪽)
+A1_X0, A1_W = -IX, 140                  # 아치 패널 x -97..43
+ARCH_R, ARCH_SPRING = 63, 127           # 입구 폭 126, 꼭대기 190
+A1_CAP = 198
+DIV_X = A1_X0 + A1_W                    # 칸막이 43..48
+DIV_H = 175
+SHELF_X0 = DIV_X + KT + 4.5             # 선반 52.5..92.5
+ARCH_CX = A1_X0 + A1_W / 2              # 아치 가운데 x -27 (루모 자리)
+A1_Z = 203                              # 아치 패널 앞면 z
+CHIM_X, CHIM_Z = 52, 150                # 굴뚝 (오른쪽 지붕)
+PLW, PLD = 120, 152                     # 받침 블록 (입구 126보다 좁게)
 
 def arc(cx, cy, r, a0, a1, n=24):
     return [(cx + r * math.cos(a0 + (a1 - a0) * k / n), cy + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
@@ -16,11 +36,22 @@ def wave(amp, L=95, w=4):
     return [(px - w, py) for px, py in pts] + [(px + w, py) for px, py in reversed(pts)]
 
 # ───── 부품 (로컬 좌표 · outline, holes)
+def a1_top(u):                          # 지붕 아래 2mm 여유, 위로는 CAP
+    return min(A1_CAP, roof_in(A1_X0 + u) - T - 2)
 def A1():
-    o = [(0, 0), (5, 0), (5, -5), (25, -5), (25, 0), (30, 0), (30, 115)] + arc(105, 115, 75, math.pi, 0)[1:-1] + [(180, 115), (180, 0), (185, 0), (185, -5), (205, -5), (205, 0), (210, 0), (210, 195), (0, 195)]
+    W, r, sp = A1_W, ARCH_R, ARCH_SPRING; c = W / 2; p0, p1 = c - r, c + r
+    tab = lambda u0: [(u0, 0), (u0, -5), (u0 + 5, -5), (u0 + 5, 0)]
+    top_knee = HW - abs(A1_X0) + 0.0
+    uk = (A1_CAP + T + 2 - BH) / TAN    # 꺾이는 점: 지붕이 CAP 높이가 되는 |x|
+    uk = A1_X0 + (HW - uk) if A1_X0 < 0 else 0
+    u_knee = abs(-HW + (HW - (A1_CAP + T + 2 - BH) / TAN)) - abs(A1_X0)
+    u_knee = (HW - (A1_CAP + T + 2 - BH) / TAN) * -1 - A1_X0   # x_knee - x0
+    x_knee = -(HW - (A1_CAP + T + 2 - BH) / TAN)
+    u_knee = x_knee - A1_X0
+    o = [(0, 0)] + tab(1) + [(p0, 0), (p0, sp)] + arc(c, sp, r, math.pi, 0)[1:-1] + [(p1, sp), (p1, 0)] + tab(W - 6) + [(W, 0), (W, a1_top(W)), (u_knee, A1_CAP), (0, a1_top(0))]
     return o, []
 def C1():   # u = 깊이(박스 z-3), v = 높이(박스 y-T)
-    o = [(0, 0), (27, 0), (27, -5), (47, -5), (47, 0), (147, 0), (147, -5), (167, -5), (167, 0), (197, 0), (197, 190), (0, 190)]
+    o = [(0, 0), (27, 0), (27, -5), (47, -5), (47, 0), (147, 0), (147, -5), (167, -5), (167, 0), (197, 0), (197, DIV_H), (0, DIV_H)]
     holes = [rect(u - 7.5, v - 2.5, u + 7.5, v + 2.5) for u in (47, 147) for v in (67, 134)]
     return o, holes
 def SHELF():  # x: 칸막이 쪽 -10 ~ 벽 쪽 51, y = 깊이
@@ -44,7 +75,8 @@ def RIBBON(amp, top):
     else: t = Polygon([(ex - 10, 95), (ex + 10, 95), (ex + 10, 103)] + arc(ex, 103, 10, 0, math.pi)[1:-1] + [(ex - 10, 103)])
     u = unary_union([body, t]).buffer(0)
     return list(u.exterior.coords)[:-1], [list(r.coords)[:-1] for r in u.interiors]
-def BRACKET(): return [(0, 3), (5, 3), (5, 0), (43, 0), (43, 3), (48, 3), (48, 12), (43, 12), (43, 15), (5, 15), (5, 12), (0, 12)], []
+BRK = 37    # 고정 고리 몸통 = 오른 날개 끝 ↔ 대문 뒤 거리
+def BRACKET(): b = BRK + 5; return [(0, 3), (5, 3), (5, 0), (b, 0), (b, 3), (b + 5, 3), (b + 5, 12), (b, 12), (b, 15), (5, 15), (5, 12), (0, 12)], []
 def RIB():   # 리모컨 지지 리브: u = 대문에서 앞으로, v = 바닥판 위로
     return [(22, 0), (30, 0), (30, -5), (40, -5), (40, 0), (66, 0), (66, -5), (76, -5), (76, 0), (86, 0), (86, 20), (81, 20), (80, 13.5), (59, 6), (41.9, 53), (35, 53)], []
 
@@ -56,16 +88,17 @@ def place(geom, dx, dy, rot=0):
         return (x + dx, y + dy)
     return [tr(p) for p in o], [[tr(p) for p in h] for h in holes]
 
-# ───── 런너 배치 (code, 이름, 형상, dx, dy, rot, 3D 중심)
+# ───── 런너 배치 (code, 이름, 형상, dx, dy, rot)
 RUNNERS = {
-    'A': [('A1', '아치 패널', A1(), -105, 14, 0)],
-    'B': [('B1', '물결 리본 · 네잎', RIBBON(9, 'clover'), -110, 190, -90), ('B2', '물결 리본 · 동그라미', RIBBON(7, 'dot'), -5, 150, -90),
-          ('F1', '리모컨 리브', RIB(), -142, 17, 0), ('F2', '리모컨 리브', RIB(), -70, 17, 0),
-          ('E1', '고정 고리', BRACKET(), 30, 20, 0), ('E2', '고정 고리', BRACKET(), 30, 45, 0)],
-    'C': [('C1', '칸막이', C1(), -122, 15, 0), ('C2', '물결 리본 · 아치', RIBBON(8, 'arch'), 100, 30, 0)],
-    'D': [('D1', '선반', SHELF(), -110, 8, 0), ('D2', '선반', SHELF(), -45, 8, 0),
-          ('D4', '굴뚝 벽 (위)', WALL(45.3), 14, 17, 0), ('D5', '굴뚝 벽 (아래)', WALL(62.7), 50, 17, 0), ('D6', '굴뚝 옆벽', SIDEWALL(), 86, 17, 0),
-          ('D7', '굴뚝 옆벽', SIDEWALL(), 14, 90, 0), ('D8', '굴뚝 캡', CAP(), 44, 90, 0), ('D3', '문패', SIGN(), 14, 160, 0)],
+    'A': [('A1', '아치 패널', A1(), -70, 9.5, 0)],
+    'B': [('F1', '리모컨 리브', RIB(), -110, 11, 0), ('F2', '리모컨 리브', RIB(), -21, 11, 0),
+          ('B1', '물결 리본 · 네잎', RIBBON(9, 'clover'), -91, 107, -90), ('B2', '물결 리본 · 동그라미', RIBBON(7, 'dot'), -91, 146, -90),
+          ('C2', '물결 리본 · 아치', RIBBON(8, 'arch'), -91, 186, -90),
+          ('E1', '고정 고리', BRACKET(), 42, 160, 0), ('E2', '고정 고리', BRACKET(), 42, 185, 0), ('D3', '문패', SIGN(), 88, 67, 90)],
+    'C': [('C1', '칸막이', C1(), 86, 6, 90)],
+    'D': [('D1', '선반', SHELF(), -81, 6, 0), ('D2', '선반', SHELF(), -18, 6, 0),
+          ('D4', '굴뚝 벽 (위)', WALL(45.3), 61, 10, 0), ('D5', '굴뚝 벽 (아래)', WALL(62.7), 61, 63, 0), ('D6', '굴뚝 옆벽', SIDEWALL(), 37, 6, 0),
+          ('D7', '굴뚝 옆벽', SIDEWALL(), 37, 69, 0), ('D8', '굴뚝 캡', CAP(), 51, 165, 0)],
 }
 def placed(r):
     out = []
@@ -85,7 +118,7 @@ def gates(r):
         others = [poly(o2, h2) for c2, _, o2, h2 in placed(r) if c2 != code]
         for d, g in sorted(cands):
             G = sbox(*g).buffer(-0.01)
-            if not any(G.intersects(Q) for Q in others): out.append((code, g)); break
+            if sbox(*g).buffer(0.05).intersects(P) and not any(G.intersects(Q) for Q in others): out.append((code, g)); break
         else: out.append((code, sorted(cands)[0][1]))
     return out
 
@@ -103,26 +136,34 @@ def check():
             for j in range(i + 1, len(ps)):
                 d = poly(ps[i][2], ps[i][3]).distance(poly(ps[j][2], ps[j][3]))
                 ok(d >= 2, f'런너 {r} · {ps[i][0]}↔{ps[j][0]} 간격 {d:.1f}mm (≥2)')
-    # 끼움: 탭 길이 ≥ 끼우는 판 두께
-    ok(5 >= T, 'A1·C1 바닥 탭 5mm ≥ 바닥 판지 3T (+ 바닥 매트 0.3) — 아래로 1.7mm 나옴, 런너 받침대 구멍 안이라 안 걸림')
-    ok(10 >= (87.5 - 83) + KT, f'선반 안쪽 탭 10mm ≥ 칸막이까지 틈 4.5 + 칸막이 5T = 9.5')
-    ok(11 >= (135 - 127.5) + T, f'선반 바깥 탭 11mm ≥ 벽까지 틈 7.5 + 벽 3T = 10.5')
+    ok(RUN_W <= 2 * IX and RUN_H <= BD - 2 * T, f'런너 {RUN_W}×{RUN_H} ≤ 바닥 안쪽 {2*IX:.0f}×{BD-2*T}')
+    ok(5 >= T, 'A1·C1 바닥 탭 5mm ≥ 바닥 판지 3T')
+    ok(10 >= 4.5 + KT, '선반 안쪽 탭 10mm ≥ 칸막이까지 틈 4.5 + 칸막이 5T')
+    ok(11 >= (IX - (SHELF_X0 + 40)) + T, f'선반 바깥 탭 11mm ≥ 벽까지 틈 {IX-(SHELF_X0+40):.1f} + 벽 3T')
     ok(5 >= T, '굴뚝 벽 탭 5mm ≥ 지붕 판지 3T')
-    ok(abs((43 - 5) - (176.3 - 138)) < 0.5, '고정 고리 몸통 38mm = 받침대 대문 뒤 ↔ 집 벽 거리 38.3mm')
-    # 홈 위치 = 탭 위치
-    ok(-132 + 15 == -117 and -132 + 195 == 63, 'A1 탭 x(-117, 63) = 바닥 홈 x')
-    ok((27 + 47) / 2 + 3 == 40 and (147 + 167) / 2 + 3 == 160, 'C1 탭 z(40, 160) = 바닥 홈 z')
-    ok(47 + 3 == 50 and 147 + 3 == 150, '선반 탭 z(50, 150) = 칸막이 홈 = 오른쪽 벽 홈')
-    ok(67 + T == 70 and 134 + T == 137, '선반 높이(70, 137) = 칸막이 홈 높이 + 바닥 3T')
+    ok(abs(BRK - (TRAY_WR * math.sin(0.6) + 1)) < 0.5, f'고정 고리 몸통 {BRK}mm = 오른 날개 끝 ↔ 대문 뒤 {TRAY_WR*math.sin(0.6)+1:.1f}mm')
     # 공간
-    ok(115 + 75 - (4 + 180) >= 5, f'아치 꼭대기 {115+75+T} > 받침 블록 바닥 4 + 루모 180 = {4+180+T} (여유 {115+75-4-180}mm)')
-    ok(146 <= 150, '받침 블록 폭 146 ≤ 아치 입구 150')
-    ok(-27 + 73 < 78, '받침 블록 오른쪽 끝 46 < 칸막이 78 (루모 침대와 선반칸이 안 겹침)')
-    ok(T + 190 < 220, '칸막이 190 + 바닥 < 벽 높이 220')
+    a1 = poly(*A1())
+    ok(all(a1_top(u) <= roof_in(A1_X0 + u) - T - 1.9 for u in (0, 20, 40, 70, 100, 140)), f'A1 윗변이 지붕 안쪽 아래 (왼쪽 끝 {a1_top(0):.1f} < 지붕 {roof_in(A1_X0)-T:.1f})')
+    top = ARCH_SPRING + ARCH_R
+    ok(top - (4 + ROBOT['H']) >= 5, f'아치 꼭대기 {top} − (받침 4 + 루모 180) = 여유 {top-184}mm')
+    ok(PLW <= 2 * ARCH_R, f'받침 블록 폭 {PLW} ≤ 아치 입구 {2*ARCH_R}')
+    ok(ROBOT['W'] <= 2 * ARCH_R - 10, f"루모 폭 {ROBOT['W']} < 입구 {2*ARCH_R} (양쪽 {(2*ARCH_R-ROBOT['W'])/2:.1f})")
+    ok(ARCH_CX + PLW / 2 < DIV_X, f'받침 블록 오른쪽 끝 {ARCH_CX+PLW/2} < 칸막이 {DIV_X}')
+    ok(T + DIV_H < roof_in(DIV_X + KT) - 2, f'칸막이 {DIV_H} + 바닥 < 지붕 안쪽 {roof_in(DIV_X+KT):.1f} (x {DIV_X+KT})')
+    ok(T + 134 + KT < roof_in(SHELF_X0 + 40) - 20, f'위 선반 {T+134+KT} — 지붕 {roof_in(SHELF_X0+40):.1f}까지 물건 칸 {roof_in(SHELF_X0+40)-T-134-KT:.0f}mm')
+    ok(CHIM_X - 20 > 0 and CHIM_X + 20 < HW - 8, f'굴뚝 {CHIM_X-20}..{CHIM_X+20} 이 오른쪽 지붕 안 (0..{HW})')
+    # 배송 상태 높이 (런너 4장 위)
+    yr = T + 4 * KT
+    head = lambda dx: 4 + 134 + 44 * math.sqrt(max(0, 1 - (dx / 50) ** 2))
+    gap = min(roof_in(dx) - (yr + head(dx)) for dx in [i * 2.5 for i in range(21)])
+    ok(gap > 3, f'배송: 런너 4장({yr}) 위 루모 머리 ↔ 지붕 최소 {gap:.1f}mm')
+    for nm, x, h in [('트레이 꼭대기', 0, TRAY_PEAK), ('트레이 어깨', TRAY_CW, TRAY_SIDE), ('왼 날개(뒤로 접힘)', TRAY_CW + KT + 1, TRAY_WL_TOP), ('오른 날개(뒤로 접힘)', TRAY_CW + KT + 1, TRAY_WR_TOP)]:
+        ok(roof_in(x) - (yr + h) >= 2, f'배송: {nm} {yr + h:.1f} < 지붕 {roof_in(x):.1f} (x {x})')
+    ok(TRAY_CW + KT + 1 + 2 <= IX and 2 * TRAY_CW + 2 * KT <= 2 * IX, f'배송: 트레이 날개 뒤로 접으면 폭 {2*TRAY_CW+2*KT+2} ≤ 안쪽 {2*IX:.0f}')
     # 리모컨 거치
     beta = 20; com_z = 59 - 55 * math.sin(math.radians(beta)) + 11 * math.cos(math.radians(beta))
-    ok(com_z < 59, f'리모컨 무게중심 z {com_z:.1f} < 바닥 닿는 점 z 59 → 뒤(리브) 쪽으로 기대어 안정, 앞 턱이 미끄럼 막음')
-    ok(True, '리브 2장은 기대는 힘을 판 방향(in-plane)으로 받아 휘지 않음 — 접은 날개(경첩)는 힘을 못 받아 쓰러져서 바꿈')
+    ok(com_z < 59, f'리모컨 무게중심 z {com_z:.1f} < 바닥 닿는 점 z 59 → 리브 쪽으로 기대어 안정')
     return rep
 
 # ───── 굿즈 · 트레이 포켓 (실측값이 오면 여기 숫자만 바꾸면 트레이·도면·점검이 같이 바뀌어요)
@@ -135,7 +176,14 @@ PRESS = 0.2      # 코스터·네임태그 포켓은 0.2mm 작게 → 폼이 눌
 SLIP = 0.5       # 리모컨(딱딱한 플라스틱)은 0.5mm 크게 → 밴드로 잡음
 BACK_T = 1       # 날개 뒷판: 그레이보드 1T
 TRAY_Z, DOOR_Z, DOCK_Z = 168, 217, 80   # 배송 때 트레이 앞면 · 닫힌 문 안쪽 · 받침 블록 중심 (박스 z)
-COASTER_AT = [(-98, 150), (-98, 102)]; BONE_AT = (-98, 45); REMOTE_AT = (98, 97)
+# 동네 트레이 (새 박스: 배송 때 지붕 아래로 들어가게 대문 82% · 오른 날개는 리모컨 실물 폭 때문에 64)
+TRAY_CW = 54                     # 대문 반폭 (폭 108)
+TRAY_SIDE, TRAY_PEAK = 161, 194  # 대문 어깨 · 박공 꼭대기
+TRAY_WIN = (37.5, 10, 170)       # 루모 창: 반폭 · 아래 · 꼭대기 (폭 75 < 머리 100)
+TRAY_WL, TRAY_WR = 54, 64        # 왼 날개(계단 박공) · 오른 날개(종 지붕) 폭
+TRAY_WL_TOP, TRAY_WR_TOP = 175, 175
+TRAY_BASE = 90                   # 바닥판 깊이
+COASTER_AT = [(-77.8, 136), (-77.8, 94)]; BONE_AT = (-83, 41); REMOTE_AT = (TRAY_CW + TRAY_WR / 2, 88)
 
 def P_(o, h=()): return Polygon(o, [list(x) for x in h]).buffer(0)
 def clover_poly(cx, cy, r=None):
@@ -160,7 +208,9 @@ def remote_window():
 def band_slits():                       # 밴드 슬릿 12 × 2, 창에서 6.5mm 떨어짐
     cx, cy = REMOTE_AT; e = REMOTE['L'] / 2 + SLIP + 6.5
     return [sbox(cx - 6, cy - e - 2, cx + 6, cy - e), sbox(cx - 6, cy + e, cx + 6, cy + e + 2)]
-def deco_squares(): return [rrect_poly(78, 164, 90, 176, 2), rrect_poly(108, 164, 120, 176, 2)]
+def deco_squares():
+    c = TRAY_CW + TRAY_WR / 2
+    return [rrect_poly(c - 18, 157, c - 8, 166, 2), rrect_poly(c + 8, 157, c + 18, 166, 2)]
 def finger(cx, cy, r=6):
     from shapely.geometry import Point
     return Point(cx, cy).buffer(r, 32)
@@ -177,16 +227,27 @@ def tray_holes():
     hs = []
     for _, _, cutp, notch in pockets(): hs.append(cutp.union(notch) if notch is not None else cutp)
     return hs + band_slits() + deco_squares()
-def wing_L(): return P_([(-132, 0), (-66, 0), (-66, 182), (-74, 182), (-74, 192), (-84, 192), (-84, 203), (-94, 203), (-94, 213), (-104, 213), (-104, 203), (-114, 203), (-114, 192), (-124, 192), (-124, 182), (-132, 182)])
+def wing_L():
+    a, b = -TRAY_CW, -TRAY_CW - TRAY_WL; e = TRAY_WL_TOP - 15     # 가장자리 160, 5mm씩 세 계단 → 175
+    st = [(a, e), (a - 7, e), (a - 7, e + 5), (a - 15, e + 5), (a - 15, e + 10), (a - 22, e + 10), (a - 22, e + 15),
+          (b + 22, e + 15), (b + 22, e + 10), (b + 15, e + 10), (b + 15, e + 5), (b + 7, e + 5), (b + 7, e), (b, e)]
+    return P_([(b, 0), (a, 0)] + st)
 def wing_R():
-    q = [(66, 0), (132, 0), (132, 178)]
-    def quad(p0, c, p1, n=12): return [((1-t)**2*p0[0]+2*(1-t)*t*c[0]+t*t*p1[0], (1-t)**2*p0[1]+2*(1-t)*t*c[1]+t*t*p1[1]) for t in [i/n for i in range(1, n+1)]]
-    q += quad((132, 178), (132, 196), (116, 198)) + quad((116, 198), (99, 216), (82, 198)) + quad((82, 198), (66, 196), (66, 178))
+    a, b = TRAY_CW, TRAY_CW + TRAY_WR; c, hw = (a + b) / 2, TRAY_WR / 2; sh = 152; bb = TRAY_WR_TOP - sh
+    q = [(a, 0), (b, 0), (b, sh)] + [(c + hw * math.cos(t), sh + bb * math.sin(t)) for t in [math.pi * k / 32 for k in range(1, 32)]] + [(a, sh)]
     return P_(q)
+def center_panel():
+    return P_([(-TRAY_CW, 0), (TRAY_CW, 0), (TRAY_CW, TRAY_SIDE), (0, TRAY_PEAK), (-TRAY_CW, TRAY_SIDE)])
+def tray_window():
+    hw, yb, yt = TRAY_WIN; sp = yt - hw
+    return Polygon([(-hw, yb), (hw, yb), (hw, sp)] + arc(0, sp, hw, 0, math.pi)[1:-1] + [(-hw, sp)])
+def tray_circle():
+    from shapely.geometry import Point
+    return Point(0, (TRAY_WIN[2] + TRAY_PEAK) / 2 + 1, ).buffer(6.5, 32)
 def backings():
     """날개 뒷판 (그레이보드 1T) — 접는 선에서 2mm 띄움, 바깥 1mm 안쪽. 밴드 슬릿·장식 창은 뒷판에도 뚫어요."""
-    L = wing_L().buffer(-1, join_style=2).intersection(sbox(-140, -10, -68, 300))
-    R = wing_R().buffer(-1, join_style=2).intersection(sbox(68, -10, 140, 300))
+    L = wing_L().buffer(-1, join_style=2).intersection(sbox(-300, -10, -TRAY_CW - 2, 300))
+    R = wing_R().buffer(-1, join_style=2).intersection(sbox(TRAY_CW + 2, -10, 300, 300))
     for h in band_slits() + deco_squares(): R = R.difference(h)
     return L, R
 
@@ -208,7 +269,7 @@ def goods_check():
     out = REMOTE['T'] - KT
     ok(TRAY_Z + out < DOOR_Z, f"리모컨은 뒷판에 닿고 앞으로 {out}mm 나옴 → {TRAY_Z+out} < 문 안쪽 {DOOR_Z} (여유 {DOOR_Z-TRAY_Z-out}mm), 밴드가 앞에서 잡음")
     hf = DOCK_Z + ROBOT_MODEL['head_front']; tb = TRAY_Z - KT
-    ok(hf < tb, f"루모 얼굴 앞 z {hf} < 트레이 뒷면 {tb} (여유 {tb-hf}mm) · 머리 폭 {ROBOT_MODEL['head_w']} > 대문 창 92 → 앞으로 안 빠짐")
+    ok(hf < tb, f"루모 얼굴 앞 z {hf} < 트레이 뒷면 {tb} (여유 {tb-hf}mm) · 머리 폭 {ROBOT_MODEL['head_w']} > 대문 창 {2*TRAY_WIN[0]:.0f} → 앞으로 안 빠짐")
     ok(min(s.distance(remote_window()) for s in band_slits()) >= 5, '밴드 슬릿 ↔ 리모컨 창 폼 6.5mm (≥5)')
     return rep
 

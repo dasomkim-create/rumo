@@ -33,8 +33,10 @@ def wall_ov(x0, y0, x1, y1):
     xl, yb = x0 + (x1 - x0 - 30) / 2 if False else None, None
     return ''
 def arch_panel():
-    s = Sh(0, 0); s.M(-132, 0).L(-102, 0).L(-102, 115); s.A(-27, 115, 75, PI, 0, True); s.L(48, 0).L(78, 0).L(78, 200).L(-132, 200).Z()
-    return svg(P(s), -132, -200, 210, 200, 8, 2)
+    import kitgeo as K
+    s = Sh(0, 0); o, _ = K.A1()
+    for k, (u, v) in enumerate(o): (s.M if k == 0 else s.L)(u, v)
+    s.Z(); return svg(P(s), 0, -K.A1_CAP, K.A1_W, K.A1_CAP + 5, 8, 2)
 def plate(w, h, fill=KIT, extra=''): return svg(f'<rect x="0" y="0" width="{w}" height="{h}" fill="{fill}" {ST}/>' + extra, 0, 0, w, h, 8, 2 if max(w, h) > 120 else 1)
 def sign():
     t = f'<text x="45" y="27" font-family="{FONT}" font-size="20" font-weight="800" fill="{DARK}" text-anchor="middle">RUMO</text><circle cx="81" cy="8" r="2.6" fill="{GREEN}"/>'
@@ -49,23 +51,24 @@ def rib(kind, col, amp):
     else: top = f'<path d="M-10 -97 h20 v-10 a10 10 0 0 0 -20 0 z" fill="#DFE2E7" stroke="#9AA0A8" stroke-width="1"/>'
     return svg(P(s, col) + top, -22, -118, 44, 120, 6, 1)
 def runner_frame():
-    s = Sh(0, 0); rect(s, -132, 0, 132, 217); h = Sh(0, 0); rect(h, -124, 8, 124, 209)
-    return svg(f'<path d="{s.path()} {h.path()}" fill="#F3F4F6" fill-rule="evenodd" {ST}/>', -132, -217, 264, 217, 8, 2.4)
+    import kitgeo as K
+    hw = K.RUN_W / 2; s = Sh(0, 0); rect(s, -hw, 0, hw, K.RUN_H); h = Sh(0, 0); rect(h, *K.IN)
+    return svg(f'<path d="{s.path()} {h.path()}" fill="#F3F4F6" fill-rule="evenodd" {ST}/>', -hw, -K.RUN_H, K.RUN_W, K.RUN_H, 8, 2.4)
 def tray_part():
+    import kitgeo as K
     paths, labs, folds = tray(lambda: Sh(0, 0))
     body = f'<path d="{" ".join(p.path() for p in paths)}" fill="{KIT}" fill-rule="evenodd" {ST}/>'
-    tt = 'WELCOME · HOME · RUMO'; a0, a1 = -PI * .86, -PI * .14
-    for k, ch in enumerate(tt):
-        aa = a0 + (a1 - a0) * k / (len(tt) - 1); x, y = math.cos(aa) * 60, -130 + math.sin(aa) * 60
-        body += f'<text transform="translate({x:.1f},{y:.1f}) rotate({math.degrees(aa + PI / 2):.0f})" font-family="{FONT}" font-size="10" font-weight="700" fill="{DARK}" text-anchor="middle" dominant-baseline="middle">{ch}</text>'
-    body += ''.join(f'<rect x="{-66+k*10.15:.1f}" y="-8" width="10.2" height="8" fill="{"#FFFFFF" if k%2 else (GREEN if k==4 else (BLUE if k==8 else GRAY))}"/>' for k in range(13))
-    return svg(body, -132, -236, 264, 316, 8, 2.4)
+    cs = ['#C7CBD1', '#FFFFFF', '#C7CBD1', '#FFFFFF', '#CADB51', '#FFFFFF', '#8BA1D2', '#FFFFFF', '#C7CBD1', '#FFFFFF', '#C7CBD1']   # 다솜님 띠
+    w = 2 * K.TRAY_CW / len(cs)
+    body += ''.join(f'<rect x="{-K.TRAY_CW + k * w:.2f}" y="-10" width="{w + .05:.2f}" height="10" fill="{c}"/>' for k, c in enumerate(cs))
+    x0 = -K.TRAY_CW - K.TRAY_WL; W_ = K.TRAY_WL + 2 * K.TRAY_CW + K.TRAY_WR
+    return svg(body, x0, -K.TRAY_PEAK, W_, K.TRAY_PEAK + K.TRAY_BASE, 8, 2.4)
 def plinth():
-    b = f'<rect x="-73" y="-76" width="146" height="152" fill="#FFFFFF" {ST}/>'
-    for x, z, w_, d_ in [(-32, -58, 34, 42), (32, -58, 34, 42), (-32, 55, 34, 40), (32, 55, 34, 40)]:
+    b = f'<rect x="-52" y="-76" width="104" height="152" fill="#FFFFFF" {ST}/>'
+    for x, z, w_, d_ in [(-32, -58, 32, 42), (32, -58, 32, 42), (-32, 55, 32, 40), (32, 55, 32, 40)]:
         b += f'<rect x="{x-w_/2}" y="{-z-d_/2}" width="{w_}" height="{d_}" fill="#EEF0F3" {ST}/>'
     b += f'<text x="0" y="4" font-family="{FONT}" font-size="11" font-weight="800" fill="#4A4F57" text-anchor="middle">RUMO</text>'
-    return svg(b, -73, -76, 146, 152, 8, 2)
+    return svg(b, -52, -76, 104, 152, 8, 2)
 def mat():
     b = ''
     for i in range(10):
@@ -75,22 +78,23 @@ def mat():
                 k = (i * 7 + j * 13) % 11
                 if k == 3: f = GREEN
                 if k == 8: f = BLUE
-            b += f'<rect x="{i*26.2:.1f}" y="{j*26.5:.1f}" width="26.3" height="26.6" fill="{f}"/>'
-    return svg(b + f'<rect x="0" y="0" width="262" height="212" fill="none" {ST}/>', 0, 0, 262, 212, 8, 2)
+            if i * 26.2 < 192: b += f'<rect x="{i*26.2:.1f}" y="{j*26.5:.1f}" width="{min(26.3, 192 - i*26.2):.1f}" height="26.6" fill="{f}"/>'
+    return svg(b + f'<rect x="0" y="0" width="192" height="212" fill="none" {ST}/>', 0, 0, 192, 212, 8, 2)
 def window_frame():
-    o = Sh(0, 0); r = 35; o.M(-35, 0).L(35, 0).L(35, 82 - r); o.A(0, 82 - r, r, 0, PI, False); o.L(-35, 0)
-    i = Sh(0, 0); r2 = 28; i.M(-28, 6).L(28, 6).L(28, 78 - r2); i.A(0, 78 - r2, r2, 0, PI, False); i.L(-28, 6)
+    k = 100 / 135                                   # 왼문 창: 문 그림과 같은 배율
+    o = Sh(0, 0); r = 35 * k; o.M(-r, 0).L(r, 0).L(r, 82 * k - r); o.A(0, 82 * k - r, r, 0, PI, False); o.L(-r, 0)
+    i = Sh(0, 0); r2 = 28 * k; i.M(-r2, 6 * k).L(r2, 6 * k).L(r2, 78 * k - r2); i.A(0, 78 * k - r2, r2, 0, PI, False); i.L(-r2, 6 * k)
     b = f'<path d="{o.path()} {i.path()}" fill="{KIT}" fill-rule="evenodd" {ST}/><path d="{i.path()}" fill="#FFF0B8" opacity=".8"/>'
-    b += f'<rect x="-1.5" y="-78" width="3" height="72" fill="{KIT}" {ST}/><rect x="-28" y="-43" width="56" height="3" fill="{KIT}" {ST}/>'
-    return svg(b, -35, -82, 70, 82, 6, 1)
+    b += f'<rect x="-1.5" y="{-78*k:.1f}" width="3" height="{72*k:.1f}" fill="{KIT}" {ST}/><rect x="{-r2:.1f}" y="{-43*k:.1f}" width="{2*r2:.1f}" height="3" fill="{KIT}" {ST}/>'
+    return svg(b, -35 * k, -82 * k, 70 * k, 82 * k, 6, 1)
 
 PARTS = [  # (그룹, 코드, 이름, 수량, 크기, 언제, 완성 후, svg)
-    ('바로 쓰는 것', '—', '하우스 박스', 1, '270 × 220 × 220 · 판지 3T · 풀칠 탭 4 · 고정 홈 16', '받기 · 열기', '루모의 집 (지붕·벽·양문)', kit_icons.house()),
-    ('바로 쓰는 것', '—', '받침 블록', 1, '146 × 152 × 16 · 폼보드 겹 + 바닥 4T', '받기 · 9단계', '아치 안 루모 침대', plinth()),
-    ('바로 쓰는 것', '—', '동네 트레이', 1, '264 × 236 + 바닥판 132 × 90 · 5T · 리브 홈 4', '1 · 3단계', '리모컨 받침대 · 고리로 오른쪽 벽에 고정', tray_part()),
-    ('바로 쓰는 것', '—', '바닥 매트', 1, '262 × 212 · 인쇄 시트', '4단계', '집 바닥 체크 무늬', mat()),
-    ('런너에서 떼는 부품', 'A1', '아치 패널', 1, '210 × 195 · 5T · 바닥 탭 2', '7단계', '정면 아치 대문 · 바닥 홈에 끼움', runner_part(0, 'A1', sw=2)),
-    ('런너에서 떼는 부품', 'C1', '칸막이', 1, '197 × 190 · 5T · 탭 2 · 홈 4', '6단계', '선반칸 세로 벽 · 바닥 홈에 끼움', runner_part(2, 'C1', sw=2)),
+    ('바로 쓰는 것', '—', '하우스 박스', 1, '200 × 220 × 178 (꼭대기 236) · 판지 3T · 풀칠 탭 4 · 고정 홈 16', '받기 · 열기', '루모의 집 (지붕·벽·양문)', kit_icons.house()),
+    ('바로 쓰는 것', '—', '받침 블록', 1, '104 × 152 × 16 · 폼보드 겹 + 바닥 4T', '받기 · 9단계', '아치 안 루모 침대', plinth()),
+    ('바로 쓰는 것', '—', '동네 트레이', 1, '226 × 194 (대문 108 · 날개 54 / 64) + 바닥판 108 × 90 · 5T · 리브 홈 4', '1 · 3단계', '리모컨 받침대 · 고리로 오른쪽 벽에 고정', tray_part()),
+    ('바로 쓰는 것', '—', '바닥 매트', 1, '192 × 212 · 인쇄 시트', '4단계', '집 바닥 체크 무늬', mat()),
+    ('런너에서 떼는 부품', 'A1', '아치 패널', 1, '140 × 198 · 5T · 바닥 탭 2 · 입구 126 × 190', '7단계', '정면 아치 대문 · 바닥 홈에 끼움', runner_part(0, 'A1', sw=2)),
+    ('런너에서 떼는 부품', 'C1', '칸막이', 1, '197 × 175 · 5T · 탭 2 · 홈 4', '6단계', '선반칸 세로 벽 · 바닥 홈에 끼움', runner_part(2, 'C1', sw=2)),
     ('런너에서 떼는 부품', 'D1 · D2', '선반', 2, '40 × 197 · 5T · 양쪽 탭 2', '6단계', '칸막이 홈 ↔ 오른쪽 벽 홈', runner_part(3, 'D1', sw=2)),
     ('런너에서 떼는 부품', 'D3', '문패', 1, '90 × 40 · 5T', '11단계', '왼쪽 벽 표시 자리에 붙임', sign()),
     ('런너에서 떼는 부품', 'D4–D7', '굴뚝 벽', 4, '앞뒤 30 × 45 / 63 · 옆 20 × 60 · 5T · 탭 1', '10단계', '지붕 경사에 맞춰 잘림 · 지붕 홈에 끼움', runner_part(3, 'D4', sw=1.2, pad=6)),
@@ -98,10 +102,10 @@ PARTS = [  # (그룹, 코드, 이름, 수량, 크기, 언제, 완성 후, svg)
     ('런너에서 떼는 부품', 'B1', '물결 리본 · 네잎', 1, '약 18 × 115', '10단계', '굴뚝 위 연기', rib('clover', '#D9E9B0', 9)),
     ('런너에서 떼는 부품', 'B2', '물결 리본 · 동그라미', 1, '약 14 × 115', '10단계', '굴뚝 위 연기', rib('dot', '#C9D6F5', 7)),
     ('런너에서 떼는 부품', 'C2', '물결 리본 · 아치', 1, '약 16 × 115', '10단계', '굴뚝 위 연기', rib('arch', '#E6E8EC', 8)),
-    ('런너에서 떼는 부품', 'E1 · E2', '고정 고리', 2, '48 × 15 · 5T · 양끝 탭', '3단계', '받침대 대문 ↔ 집 오른쪽 벽', runner_part(1, 'E1', sw=1.2, pad=6)),
+    ('런너에서 떼는 부품', 'E1 · E2', '고정 고리', 2, '47 × 15 · 5T · 양끝 탭', '3단계', '받침대 대문 ↔ 집 오른쪽 벽', runner_part(1, 'E1', sw=1.2, pad=6)),
     ('런너에서 떼는 부품', 'F1 · F2', '리모컨 리브', 2, '86 × 53 · 5T · 바닥 탭 2', '11단계', '바닥판 홈에 꽂아 리모컨을 20°로 받침', runner_part(1, 'F1', sw=1.2, pad=6)),
-    ('런너에서 떼는 부품', 'A~D', '런너 틀', 4, '264 × 217 · 5T', '4 · 12단계', '겹쳐서 집 받침대', runner_frame()),
-    ('문 포켓 · 굿즈', '—', '창틀', 1, '70 × 82 · 5T', '8단계', '왼문 아치 창', window_frame()),
+    ('런너에서 떼는 부품', 'A~D', '런너 틀', 4, '192 × 212 · 5T', '4 · 12단계', '겹쳐서 집 받침대', runner_frame()),
+    ('문 포켓 · 굿즈', '—', '창틀', 1, '52 × 61 · 5T', '8단계', '왼문 아치 창', window_frame()),
     ('문 포켓 · 굿즈', '—', '네잎 코스터', 2, '36.1 × 36.1 · 코르크 4T', '1단계', '컵 받침 · 트레이 네잎 포켓에 눌러 끼움', kit_icons.coaster()),
     ('문 포켓 · 굿즈', '—', '뼈 네임태그', 1, '60 × 22 · 5T · 끈 구멍 Ø3', '1단계', '왁스 끈으로 손잡이에 묶는 이름표', kit_icons.bone()),
     ('문 포켓 · 굿즈', '—', '리모컨', 1, '50 × 110 × 22 (실측 전 가정)', '1 · 11단계', '리브 F1·F2에 기대 두기', kit_icons.remote()),

@@ -137,7 +137,7 @@ def runner_parts(i):
     out = []
     for code, name, o, h in kitgeo.placed('ABCD'[i]):
         xs = [x for x, _ in o]; ys = [y for _, y in o]
-        out.append((_polyfn(o, h), f'{code} {name}', ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)))
+        out.append((_polyfn(o, h), f'{code} {name}' if max(xs) - min(xs) > 36 else code, ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)))
     return out
 
 def ribbon(sh, x0, y0, horiz, amp):
@@ -155,52 +155,44 @@ def ribbon(sh, x0, y0, horiz, amp):
 GATES = [[((g[0] + g[2]) / 2, (g[1] + g[3]) / 2, g) for _, g in kitgeo.gates(r)] for r in 'ABCD']
 
 def tray(sh_factory):
-    """동네 트레이: 가운데 대문 + 왼쪽(계단 박공) + 오른쪽(종 지붕) 한 장 · 바닥판."""
-    paths, labs, folds = [], [], []
-    s = sh_factory(); s.M(-66, 0).L(66, 0).L(66, 196).L(0, 236).L(-66, 196).Z(); paths.append(s)   # 가운데
-    g = sh_factory(); g.M(46, 10).L(46, 130); g.A(0, 130, 46, 0, PI, False); g.L(-46, 10).L(46, 10); paths.append(g)
-    c = sh_factory(); c.A(0, 206, 9, 0, 2 * PI, True); paths.append(c)
-    l = sh_factory(); l.M(-132, 0).L(-66, 0).L(-66, 182)
-    for x, y in [(-74, 182), (-74, 192), (-84, 192), (-84, 203), (-94, 203), (-94, 213), (-104, 213), (-104, 203), (-114, 203), (-114, 192), (-124, 192), (-124, 182), (-132, 182)]: l.L(x, y)
-    l.Z(); paths.append(l)
-    for hp in kitgeo.tray_holes():                         # 굿즈 포켓(+손가락 홈) · 밴드 슬릿 · 장식 창 — kitgeo 원본
-        q = sh_factory()
-        for k, (x, y) in enumerate(list(hp.exterior.coords)[:-1]): (q.M if k == 0 else q.L)(x, y)
-        q.Z(); paths.append(q)
-    rr_ = sh_factory(); rr_.M(66, 0).L(132, 0).L(132, 178).Q(132, 196, 116, 198).Q(99, 216, 82, 198).Q(66, 196, 66, 178).Z(); paths.append(rr_)
-    for x in (-56, 56): q = sh_factory(); rect(q, x - 2.5, 30, x + 2.5, 45); paths.append(q)   # E 고리 홈
-    b = sh_factory(); rect(b, -66, -90, 66, 0); paths.append(b)
-    for x in (-20, 20):                                   # 리모컨 리브 F1·F2 홈
-        for y1, y2 in ((30, 40), (66, 76)): q = sh_factory(); rect(q, x - 2.5, -y2, x + 2.5, -y1); paths.append(q)
-    folds += [(-66, 0, -66, 182), (66, 0, 66, 178), (-66, 0, 66, 0)]
-    labs += [(0, 60, '대문 · 루모 창'), (-99, 126, '코스터 포켓'), (-99, 84, '네임태그 포켓'), (98, 100, '리모컨 창'), (0, -83, '바닥판 · F 리브 홈 4')]
+    """동네 트레이 (새 박스): kitgeo 원본 — 가운데 대문 + 왼쪽(계단 박공) + 오른쪽(종 지붕) 한 장 · 바닥판."""
+    import kit_parts_sheet as KP
+    g = KP.tray_geom(); paths, labs, folds = [], [], []
+    for poly in (g.geoms if hasattr(g, 'geoms') else [g]):
+        for ring in [poly.exterior] + list(poly.interiors):
+            q = sh_factory()
+            for k, (x, y) in enumerate(list(ring.coords)[:-1]): (q.M if k == 0 else q.L)(x, y)
+            q.Z(); paths.append(q)
+    cw = kitgeo.TRAY_CW
+    folds += [(-cw, 0, -cw, kitgeo.TRAY_SIDE), (cw, 0, cw, 152), (-cw, 0, cw, 0)]
+    labs += [(0, 60, '대문 · 루모 창'), (-cw - kitgeo.TRAY_WL / 2, 116, '코스터 포켓'), (-cw - kitgeo.TRAY_WL / 2, 3, '네임태그'), (kitgeo.REMOTE_AT[0], 90, '리모컨 창'), (0, -83, '바닥판 · F 리브 홈 4')]
     return paths, labs, folds
 
 def kit_svg():
-    pad, gap, cw, ch = 24, 26, 264, 217
+    pad, gap, cw, ch = 24, 26, kitgeo.RUN_W, kitgeo.RUN_H
     cols = [(0, 0), (1, 0), (0, 1), (1, 1)]
-    Wd = pad * 2 + cw * 3 + gap * 2; Hd = pad * 2 + 40 + ch * 2 + gap + 40
+    Wd = pad * 2 + cw * 2 + gap * 2 + 240; Hd = pad * 2 + 40 + ch * 2 + gap + 40
     body = []
     names = ['런너 A', '런너 B', '런너 C', '런너 D']
     for i, (c, r) in enumerate(cols):
-        ox = pad + c * (cw + gap) + 132; oy = pad + 40 + r * (ch + gap) + ch   # runner origin (bottom-center)
-        f = Sh(ox, oy); rect(f, -132, 0, 132, 217); body.append(f'<path d="{f.path()}" fill="#F3F4F6" stroke="{INK}" stroke-width="0.5"/>')
+        ox = pad + c * (cw + gap) + cw / 2; oy = pad + 40 + r * (ch + gap) + ch   # runner origin (bottom-center)
+        f = Sh(ox, oy); rect(f, -cw / 2, 0, cw / 2, ch); body.append(f'<path d="{f.path()}" fill="#F3F4F6" stroke="{INK}" stroke-width="0.5"/>')
         h = Sh(ox, oy); rect(h, *kitgeo.IN); body.append(f'<path d="{h.path()}" fill="#FFFFFF" stroke="{MUTE}" stroke-width="0.35"/>')
         for _, _, (gx1, gy1, gx2, gy2) in GATES[i]: body.append(f'<rect x="{ox + gx1:.2f}" y="{oy - gy2:.2f}" width="{gx2-gx1:.2f}" height="{gy2-gy1:.2f}" fill="#D5D9DF"/>')
         for fn, lab, (lx, ly) in runner_parts(i):
             sh = fn(Sh(ox, oy)); body.append(f'<path d="{sh.path()}" fill="#FFFFFF" fill-rule="evenodd" stroke="{CUT}" stroke-width="0.6"/>')
             body.append(label(ox + lx, oy - ly + 2, lab, 6.5, INK, 600))
-        body.append(label(ox - 132, oy - ch - 6, names[i], 9, INK, 700, 'start'))
-        body.append(label(ox + 132, oy - ch - 6, '5T 폼보드 · 264 × 217', 6, MUTE, 500, 'end'))
+        body.append(label(ox - cw / 2, oy - ch - 6, names[i], 9, INK, 700, 'start'))
+        body.append(label(ox + cw / 2, oy - ch - 6, f'5T 폼보드 · {cw} × {ch}', 6, MUTE, 500, 'end'))
     # 트레이 (오른쪽 세로 칸)
-    tx = pad + 2 * (cw + gap) + 132; ty = pad + 40 + ch + 100
+    tx = pad + 2 * (cw + gap) + 120; ty = pad + 40 + ch + 80
     paths, labs, folds = tray(lambda: Sh(tx, ty))
     d = ' '.join(p.path() for p in paths)
     body.append(f'<path d="{d}" fill="#FFFFFF" fill-rule="evenodd" stroke="{CUT}" stroke-width="0.6"/>')
     for x1, y1, x2, y2 in folds: body.append(fold(tx + x1, ty - y1, tx + x2, ty - y2))
     for x, y, t in labs: body.append(label(tx + x, ty - y + 2, t, 6, INK, 600))
-    body.append(label(tx - 132, pad + 40 - 6 + 0, '동네 트레이', 9, INK, 700, 'start'))
-    body.append(label(tx + 132, pad + 40 - 6, '3폭 + 바닥판 · 펴면 리모컨 받침대', 6, MUTE, 500, 'end'))
+    body.append(label(tx - 120, pad + 40 - 6 + 0, '동네 트레이', 9, INK, 700, 'start'))
+    body.append(label(tx + 120, pad + 40 - 6, '3폭 + 바닥판 · 배송 땐 날개를 뒤로 접음 · 펴면 리모컨 받침대', 6, MUTE, 500, 'end'))
     # 굿즈 (트레이 아래)
     gy = ty + 70 + 40
     def clover(cx, cy, r):
