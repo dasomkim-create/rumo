@@ -26,7 +26,7 @@ SHELF_X0 = DIV_X + KT + 4.5             # 선반 52.5..92.5
 ARCH_CX = A1_X0 + A1_W / 2              # 아치 가운데 x -27 (루모 자리)
 A1_Z = 203                              # 아치 패널 앞면 z
 CHIM_X, CHIM_Z = 52, 150                # 굴뚝 (오른쪽 지붕)
-PLW, PLD = 120, 152                     # 받침 블록 (입구 126보다 좁게)
+PLW, PLD = 104, 152                     # 받침 블록 (입구 126 · 배송 때 뒤로 접힌 트레이 날개 ±54 사이)
 
 def arc(cx, cy, r, a0, a1, n=24):
     return [(cx + r * math.cos(a0 + (a1 - a0) * k / n), cy + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
@@ -160,6 +160,8 @@ def check():
     ok(gap > 3, f'배송: 런너 4장({yr}) 위 루모 머리 ↔ 지붕 최소 {gap:.1f}mm')
     for nm, x, h in [('트레이 꼭대기', 0, TRAY_PEAK), ('트레이 어깨', TRAY_CW, TRAY_SIDE), ('왼 날개(뒤로 접힘)', TRAY_CW + KT + 1, TRAY_WL_TOP), ('오른 날개(뒤로 접힘)', TRAY_CW + KT + 1, TRAY_WR_TOP)]:
         ok(roof_in(x) - (yr + h) >= 2, f'배송: {nm} {yr + h:.1f} < 지붕 {roof_in(x):.1f} (x {x})')
+    ok(PLW / 2 + 1 <= TRAY_CW, f'배송: 받침 블록 반폭 {PLW/2} < 접힌 트레이 날개 안쪽 {TRAY_CW} (받침 블록이 날개 사이로 들어감)')
+    ok(PLW / 2 - (32 + 16) >= 3, f'받침 블록 발 홈 바깥 테두리 {PLW/2-48}mm (≥3)')
     ok(TRAY_CW + KT + 1 + 2 <= IX and 2 * TRAY_CW + 2 * KT <= 2 * IX, f'배송: 트레이 날개 뒤로 접으면 폭 {2*TRAY_CW+2*KT+2} ≤ 안쪽 {2*IX:.0f}')
     # 리모컨 거치
     beta = 20; com_z = 59 - 55 * math.sin(math.radians(beta)) + 11 * math.cos(math.radians(beta))

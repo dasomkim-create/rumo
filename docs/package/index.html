@@ -269,7 +269,7 @@ const dock=new THREE.Group();{const p=new THREE.Mesh(new THREE.CylinderGeometry(
   const l=new THREE.Mesh(new THREE.BoxGeometry(30,2,1),new THREE.MeshBasicMaterial({color:0x8fb4ff,transparent:true}));l.position.set(0,8,52.3);dock.add(l)} box.add(dock);
 const glow=new THREE.PointLight(0xffd79a,0,320,2); box.add(glow); dock.clear();
 // 받침 블록 — 폼보드를 겹친 하얀 블록, 네 발이 홈에 쏙 들어가 흔들리지 않아요 (완성 후엔 아치 안 루모 침대)
-const PL=4, PLW=120, PLD=152;
+const PL=4, PLW=104, PLD=152;
 {const g=new THREE.Group();
   const base=B(PLW,PL,PLD,0xffffff,0,PL/2,0,C.kedge); g.add(base);
   const sh=rect(-PLW/2,-PLD/2,PLW/2,PLD/2);

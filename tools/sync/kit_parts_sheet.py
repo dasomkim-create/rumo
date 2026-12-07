@@ -88,6 +88,31 @@ def page3():
 def page4():
     c1 = poly(*K.C1()); return [part(c1, 75.1, 185.9 + K.DIV_H)]
 
+def arch_poly(hw, y0, y1, n=32):
+    sp = y1 - hw
+    return Polygon([(-hw, y0), (hw, y0), (hw, sp)] + [(hw * math.cos(math.pi * k / n), sp + hw * math.sin(math.pi * k / n)) for k in range(1, n)] + [(-hw, sp)])
+
+def page5():
+    """원본 PDF에 없던 부품 — 받침 블록 · 왼문 창틀 (새 크기)."""
+    from shapely.geometry import box as sbox
+    out = [text(20, 22, '받침 블록 · 창틀 — 새 박스(200) 크기', 6, '#2b2e33', 700, 'start'),
+           text(20, 30, '받침 블록 104 × 152: 바닥판 1장(4T) + 발 홈판 2장(5T)을 겹쳐 붙여요 · 바닥 매트는 1쪽 안쪽면에 있어요', 3.6, MUTE, 500, 'start')]
+    hw, hd = K.PLW / 2, K.PLD / 2
+    plate = sbox(-hw, -hd, hw, hd)
+    holes = unary_union([sbox(x - 16, z - h / 2, x + 16, z + h / 2) for x in (-32, 32) for z, h in ((-58, 42), (55, 40))])
+    for i, (g, nm) in enumerate([(plate, '바닥판 · 4T'), (plate.difference(holes), '발 홈판 · 5T ①'), (plate.difference(holes), '발 홈판 · 5T ②')]):
+        cx = 20 + hw + (i % 2) * (K.PLW + 14); cy = 45 + hd + (i // 2) * (K.PLD + 20)
+        out.append(part(g, cx, cy)); out.append(text(cx, cy + hd + 7, nm, 3.8))
+    k = 100 / 135                                    # 왼문 창: 문 그림과 같은 배율
+    outer, inner = arch_poly(35 * k, 0, 82 * k), arch_poly(28 * k, 6 * k, 78 * k)
+    bars = unary_union([sbox(-1.5, 0, 1.5, 82 * k), sbox(-30 * k, 43 * k - 3, 30 * k, 43 * k)]).intersection(inner)
+    win = unary_union([outer.difference(inner), bars])
+    cx, cy = 20 + 2 * (K.PLW + 14) + 35 * k, 45 + 82 * k
+    out.append(part(win, cx, cy)); out.append(text(cx, cy + 7, f'창틀 · 5T · {70*k:.0f} × {82*k:.0f}', 3.8))
+    out.append(part(arch_poly(28 * k + 1.5, 0, 72 * k + 1.5), cx, cy + 90 - 6 * k))
+    out.append(text(cx, cy + 97, '덧창 · 3T (문 구멍 + 1.5)', 3.8))
+    return out
+
 # 원본에서 지울 영역 (mm) — 이 사각형에 닿는 벡터·글자를 지워요 (리브 F1 꼭짓점은 피해서)
 ERASE = {2: [(26, 24, 292, 336)], 3: [(44, 24, 290, 280)], 4: [(74, 184, 274, 383)]}
 def write(path, body, bg=True):
@@ -110,6 +135,10 @@ def build(box_svg, out_pdf):
         sv = os.path.join(tmp, f'p{n}.svg'); write(sv, fn(), bg=False)
         subprocess.run(['rsvg-convert', '-f', 'pdf', '-o', sv[:-4] + '.pdf', sv], check=True)
         pg.show_pdf_page(pg.rect, pymupdf.open(sv[:-4] + '.pdf'), 0)
+    pg = doc.new_page(width=PW, height=PH)
+    sv = os.path.join(tmp, 'p5.svg'); write(sv, page5(), bg=False)
+    subprocess.run(['rsvg-convert', '-f', 'pdf', '-o', sv[:-4] + '.pdf', sv], check=True)
+    pg.show_pdf_page(pg.rect, pymupdf.open(sv[:-4] + '.pdf'), 0)
     doc.set_metadata({'title': 'RUMO 인쇄용 집 — 200 × 220 × 178', 'creator': 'rumo-brand tools/sync/kit_parts_sheet.py'})
     doc.save(out_pdf, garbage=3, deflate=True); print('wrote', out_pdf, len(doc), 'pages')
 
