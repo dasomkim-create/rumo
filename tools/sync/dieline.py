@@ -183,7 +183,7 @@ def kit_svg():
             sh = fn(Sh(ox, oy)); body.append(f'<path d="{sh.path()}" fill="#FFFFFF" fill-rule="evenodd" stroke="{CUT}" stroke-width="0.6"/>')
             body.append(label(ox + lx, oy - ly + 2, lab, 6.5, INK, 600))
         body.append(label(ox - cw / 2, oy - ch - 6, names[i], 9, INK, 700, 'start'))
-        body.append(label(ox + cw / 2, oy - ch - 6, f'5T 폼보드 · {cw} × {ch}', 6, MUTE, 500, 'end'))
+        body.append(label(ox + cw / 2, oy - ch - 6, f'1T 폼보드 · {cw} × {ch}', 6, MUTE, 500, 'end'))
     # 트레이 (오른쪽 세로 칸)
     tx = pad + 2 * (cw + gap) + 120; ty = pad + 40 + ch + 80
     paths, labs, folds = tray(lambda: Sh(tx, ty))

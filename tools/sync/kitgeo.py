@@ -6,7 +6,8 @@ import math
 from shapely.geometry import Polygon, box as sbox
 from shapely import affinity
 
-KT, T = 5, 3
+KT, T = 1, 3                            # 키트 폼보드 1T (12/8) · 박스 판지 3T
+SLOT = KT + 0.2                         # 끼우는 홈 폭 = 판 두께 + 여유 0.2
 BW, BD, BTOP = 200, 220, 236
 HW = BW / 2
 BR = round(HW * 78 / 135, 2)            # 지붕 높이 57.78 (경사 30° 그대로)
@@ -22,7 +23,7 @@ ARCH_R, ARCH_SPRING = 63, 127           # 입구 폭 126, 꼭대기 190
 A1_CAP = 198
 DIV_X = A1_X0 + A1_W                    # 칸막이 43..48
 DIV_H = 175
-SHELF_X0 = DIV_X + KT + 4.5             # 선반 52.5..92.5
+SHELF_X0 = 52.5                         # 선반 52.5..92.5 (오른쪽 칸 40 그대로)
 ARCH_CX = A1_X0 + A1_W / 2              # 아치 가운데 x -27 (루모 자리)
 A1_Z = 203                              # 아치 패널 앞면 z
 CHIM_X, CHIM_Z = 52, 150                # 굴뚝 (오른쪽 지붕)
@@ -52,7 +53,7 @@ def A1():
     return o, []
 def C1():   # u = 깊이(박스 z-3), v = 높이(박스 y-T)
     o = [(0, 0), (27, 0), (27, -5), (47, -5), (47, 0), (147, 0), (147, -5), (167, -5), (167, 0), (197, 0), (197, DIV_H), (0, DIV_H)]
-    holes = [rect(u - 7.5, v - 2.5, u + 7.5, v + 2.5) for u in (47, 147) for v in (67, 134)]
+    holes = [rect(u - 7.5, v - SLOT / 2, u + 7.5, v + SLOT / 2) for u in (47, 147) for v in (67, 134)]
     return o, holes
 def SHELF():  # x: 칸막이 쪽 -10 ~ 벽 쪽 51, y = 깊이
     o = [(0, 0), (40, 0), (40, 39.5), (51, 39.5), (51, 54.5), (40, 54.5), (40, 139.5), (51, 139.5), (51, 154.5), (40, 154.5), (40, 197), (0, 197),
@@ -64,7 +65,7 @@ def WALL(h):     # 굴뚝 앞·뒤 벽 (30 폭), 아래 탭 16×5
 def SIDEWALL():  # 굴뚝 옆벽 (20 폭) — 아래가 지붕 경사(30°)를 따라 잘림
     rise = 20 * TAN
     return [(0, 0), (6, 6 * TAN), (6 + 2.5, 6 * TAN - 4.3), (14 + 2.5, 14 * TAN - 4.3), (14, 14 * TAN), (20, rise), (20, 60), (0, 60)], []
-def CAP(): return rect(0, 0, 40, 40), [rect(cx - 4, cy - 2.5, cx + 4, cy + 2.5) for cx, cy in ((10, 28), (30, 28), (20, 12))]
+def CAP(): return rect(0, 0, 40, 40), [rect(cx - 4, cy - SLOT / 2, cx + 4, cy + SLOT / 2) for cx, cy in ((10, 28), (30, 28), (20, 12))]
 def RIBBON(amp, top):
     """물결 리본 + 꼭지 장식을 한 조각으로 (리본 끝 5mm가 캡 홈에 들어감)."""
     from shapely.geometry import Point
@@ -138,7 +139,7 @@ def check():
                 ok(d >= 2, f'런너 {r} · {ps[i][0]}↔{ps[j][0]} 간격 {d:.1f}mm (≥2)')
     ok(RUN_W <= 2 * IX and RUN_H <= BD - 2 * T, f'런너 {RUN_W}×{RUN_H} ≤ 바닥 안쪽 {2*IX:.0f}×{BD-2*T}')
     ok(5 >= T, 'A1·C1 바닥 탭 5mm ≥ 바닥 판지 3T')
-    ok(10 >= 4.5 + KT, '선반 안쪽 탭 10mm ≥ 칸막이까지 틈 4.5 + 칸막이 5T')
+    ok(10 >= (SHELF_X0 - DIV_X - KT) + KT, f'선반 안쪽 탭 10mm ≥ 칸막이까지 틈 {SHELF_X0-DIV_X-KT} + 칸막이 {KT}T')
     ok(11 >= (IX - (SHELF_X0 + 40)) + T, f'선반 바깥 탭 11mm ≥ 벽까지 틈 {IX-(SHELF_X0+40):.1f} + 벽 3T')
     ok(5 >= T, '굴뚝 벽 탭 5mm ≥ 지붕 판지 3T')
     ok(abs(BRK - (TRAY_WR * math.sin(0.6) + 1)) < 0.5, f'고정 고리 몸통 {BRK}mm = 오른 날개 끝 ↔ 대문 뒤 {TRAY_WR*math.sin(0.6)+1:.1f}mm')
@@ -266,8 +267,9 @@ def goods_check():
         ok(m_other >= 5, f'{name}: 옆 구멍까지 폼 {m_other:.1f}mm (≥5)')
         fit = (cutp.bounds[2] - cutp.bounds[0]) - (bx[2] - bx[0])
         ok(True, f'{name}: 물건 {bx[2]-bx[0]:.1f} × {bx[3]-bx[1]:.1f} · 구멍 {cutp.bounds[2]-cutp.bounds[0]:.1f} × {cutp.bounds[3]-cutp.bounds[1]:.1f} ({fit:+.1f})')
-    ok(COASTER['T'] <= KT, f"코스터 {COASTER['T']}T ≤ 포켓 깊이 {KT} → 1mm 들어가 앉아 문에 안 닿음")
-    ok(BONE['T'] <= KT, f"네임태그 {BONE['T']}T = 포켓 깊이 {KT} → 표면과 같은 높이")
+    for nm, t in (('코스터', COASTER['T']), ('네임태그', BONE['T'])):   # 1T 날개 + 뒷판 → 포켓 깊이 1, 굿즈는 바깥으로 튀어나옴
+        stick = t - KT; gap = IX - (TRAY_CW + KT + 1 + stick)
+        ok(gap >= 3, f'{nm} {t}T: 포켓 깊이 {KT}라 {stick}mm 튀어나옴 → 배송 때 접힌 날개 바깥 ↔ 옆벽 여유 {gap:.0f}mm')
     out = REMOTE['T'] - KT
     ok(TRAY_Z + out < DOOR_Z, f"리모컨은 뒷판에 닿고 앞으로 {out}mm 나옴 → {TRAY_Z+out} < 문 안쪽 {DOOR_Z} (여유 {DOOR_Z-TRAY_Z-out}mm), 밴드가 앞에서 잡음")
     hf = DOCK_Z + ROBOT_MODEL['head_front']; tb = TRAY_Z - KT

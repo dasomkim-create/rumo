@@ -175,7 +175,7 @@ html.embed #view{height:100%;min-height:0;border-radius:0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script>
 (function(){
-const W=200,D=220,H=178.22,R=57.78,HW=W/2,S=Math.hypot(HW,R),FIN=70,PHI=Math.atan2(HW,R),T=3,KT=5;
+const W=200,D=220,H=178.22,R=57.78,HW=W/2,S=Math.hypot(HW,R),FIN=70,PHI=Math.atan2(HW,R),T=3,KT=1;
 const view=document.getElementById('view');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -423,7 +423,7 @@ const K={
  bone:{o:bone,k:[atA(aB),[0,P([-60,0,640],Qe(0,-0.4,0)),120],[10,P([6,H+R+20,110],Qs(['z',PI/2])),150]]},
  dock:{o:dock,k:[P([0,Yr,80]),[1,P([-300,0,460]),150],[8,P([-27.0,T+0.3,118]),170]]},
  arch:{o:archP,k:[on(0,P([27.0,9.5,0])),[4,popUp],[6,P([0,T,203]),150]]},
- div:{o:divider,k:[on(2,P([-1.5,104.5,KT/2],Qs(['y',PI/2],['z',PI/2]))),[4,popUp],[5,P([45.5,T+87.5,101.5]),130]]},
+ div:{o:divider,k:[on(2,P([-1.5,104.5,KT/2],Qs(['y',PI/2],['z',PI/2]))),[4,popUp],[5,P([43.5,T+87.5,101.5]),130]]},
  rf0:{o:ribs[0],k:[on(1,P([-110,11,0])),[4,popUp],[10,atA(aRib[0]),120]]},
  rf1:{o:ribs[1],k:[on(1,P([-21,11,0])),[4,popUp],[10,atA(aRib[1]),130]]},
  sh0:{o:shelves[0],k:[on(3,P([-61,104.5,KT/2],qIn)),[4,popUp],[5,P([72.5,T+67,101.5]),130]]},

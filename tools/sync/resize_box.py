@@ -62,15 +62,16 @@ def outline_pts():
     pts += tab_pts((-hw, 0), (-hw, -D))[:-1]
     return pts
 GLUE_FOLDS = [((HW, -D), (HW, 0)), ((HW, H), (0, H + R)), ((0, H + R), (-HW, H)), ((-HW, 0), (-HW, -D))]
-SL = 2.5
+import kitgeo as _K
+SL = _K.SLOT / 2                      # 끼우는 홈 반폭 (키트 폼보드 1T + 여유)
 CHIM_X = 52                         # 굴뚝 가운데: 집 가운데에서 오른쪽(지붕 2)으로
 def slots():
     out = []
     import kitgeo as K
-    for u in (1, K.A1_W - 6): x = K.A1_X0 + u; out.append((x, -K.A1_Z - K.KT, x + 5, -K.A1_Z, 'A1'))   # 아치 패널 탭 (바닥)
-    for z in (30, 150): out.append((K.DIV_X, -z - 20, K.DIV_X + K.KT, -z, 'C1'))                     # 칸막이 탭 (바닥)
+    for u in (1, K.A1_W - 6): x = K.A1_X0 + u; out.append((x, -K.A1_Z - K.KT - 0.1, x + 5, -K.A1_Z + 0.1, 'A1'))   # 아치 패널 탭 (바닥)
+    for z in (30, 150): out.append((K.DIV_X - 0.1, -z - 20, K.DIV_X + K.KT + 0.1, -z, 'C1'))                     # 칸막이 탭 (바닥)
     for z in (42.5, 142.5):                                                                          # 선반 바깥 탭 (측벽 2)
-        for y in (T + 67, T + 134): out.append((HW + z, y, HW + z + 15, y + K.KT, 'D'))
+        for y in (T + 67, T + 134): out.append((HW + z, y - 0.1, HW + z + 15, y + K.KT + 0.1, 'D'))
     for z in (22, 134): out.append((HW + z - SL, 30, HW + z + SL, 45, 'E'))              # 리모컨 받침대 고정 고리 (측벽 2)
     slope = S / HW; yc = H + (HW - CHIM_X) * slope
     for z in (137.5, 162.5): out.append((HW + z - SL, yc - 8 * slope, HW + z + SL, yc + 8 * slope, '굴뚝'))

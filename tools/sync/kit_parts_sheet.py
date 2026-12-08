@@ -59,9 +59,9 @@ def rectp(x, y, w, h, c): return f'<rect x="{x * PT:.2f}" y="{y * PT:.2f}" width
 def tray_geom():
     body = unary_union([K.center_panel(), K.wing_L(), K.wing_R(), Polygon([(-K.TRAY_CW, -K.TRAY_BASE), (K.TRAY_CW, -K.TRAY_BASE), (K.TRAY_CW, 0), (-K.TRAY_CW, 0)])])
     holes = [K.tray_window(), K.tray_circle()] + K.tray_holes()
-    for x in (-(K.TRAY_CW - 10), K.TRAY_CW - 10): holes.append(Polygon(K.rect(x - 2.5, 30, x + 2.5, 45)))     # E 고리 홈
+    for x in (-(K.TRAY_CW - 10), K.TRAY_CW - 10): holes.append(Polygon(K.rect(x - K.SLOT / 2, 30, x + K.SLOT / 2, 45)))     # E 고리 홈
     for x in (-20, 20):
-        for y1, y2 in ((30, 40), (66, 76)): holes.append(Polygon(K.rect(x - 2.5, -y2, x + 2.5, -y1)))           # 리모컨 리브 F 홈
+        for y1, y2 in ((30, 40), (66, 76)): holes.append(Polygon(K.rect(x - K.SLOT / 2, -y2, x + K.SLOT / 2, -y1)))           # 리모컨 리브 F 홈
     return body.difference(unary_union(holes))
 
 def page2():
@@ -83,6 +83,7 @@ def page3():
     for x in (180, 245): out.append(part(sh, x, 26.2 + 197))     # 탭 포함 x-10 ~ x+51
     br = poly(*K.BRACKET())
     for y in (250.2, 275.2): out.append(part(br, 239.6, y))
+    out.append(part(poly(*K.CAP()), 221.6, 291.1 + 40, '#dee0e5'))   # 굴뚝 캡: 리본 홈 1T용으로 좁힘 (다솜님 회색 그대로)
     return out
 
 def page4():
@@ -108,13 +109,13 @@ def page5():
     bars = unary_union([sbox(-1.5, 0, 1.5, 82 * k), sbox(-30 * k, 43 * k - 3, 30 * k, 43 * k)]).intersection(inner)
     win = unary_union([outer.difference(inner), bars])
     cx, cy = 20 + 2 * (K.PLW + 14) + 35 * k, 45 + 82 * k
-    out.append(part(win, cx, cy)); out.append(text(cx, cy + 7, f'창틀 · 5T · {70*k:.0f} × {82*k:.0f}', 3.8))
+    out.append(part(win, cx, cy)); out.append(text(cx, cy + 7, f'창틀 · 1T · {70*k:.0f} × {82*k:.0f}', 3.8))
     out.append(part(arch_poly(28 * k + 1.5, 0, 72 * k + 1.5), cx, cy + 90 - 6 * k))
     out.append(text(cx, cy + 97, '덧창 · 3T (문 구멍 + 1.5)', 3.8))
     return out
 
 # 원본에서 지울 영역 (mm) — 이 사각형에 닿는 벡터·글자를 지워요 (리브 F1 꼭짓점은 피해서)
-ERASE = {2: [(26, 24, 292, 336)], 3: [(44, 24, 290, 280)], 4: [(74, 184, 274, 383)]}
+ERASE = {2: [(26, 24, 292, 336)], 3: [(44, 24, 290, 280), (221, 290, 262, 332)], 4: [(74, 184, 274, 383)]}
 def write(path, body, bg=True):
     open(path, 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{PW / PT:.2f}mm" height="{PH / PT:.2f}mm" viewBox="0 0 {PW} {PH}">'
                           + (f'<rect width="{PW}" height="{PH}" fill="#ffffff"/>' if bg else '') + ''.join(body) + '</svg>')
