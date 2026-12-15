@@ -49,7 +49,7 @@ def A1():
     u_knee = (HW - (A1_CAP + T + 2 - BH) / TAN) * -1 - A1_X0   # x_knee - x0
     x_knee = -(HW - (A1_CAP + T + 2 - BH) / TAN)
     u_knee = x_knee - A1_X0
-    o = [(0, 0)] + tab(1) + [(p0, 0), (p0, sp)] + arc(c, sp, r, math.pi, 0)[1:-1] + [(p1, sp), (p1, 0)] + tab(W - 6) + [(W, 0), (W, a1_top(W)), (u_knee, A1_CAP), (0, a1_top(0))]
+    o = [(0, 0)] + tab(1) + [(p0, 0), (p0, sp)] + arc(c, sp, r, math.pi, 0)[1:-1] + [(p1, sp), (p1, 0)] + tab(W - 6) + [(W, 0), (W, a1_top(0)), (W - u_knee, A1_CAP), (u_knee, A1_CAP), (0, a1_top(0))]   # 위 모서리 양쪽 같은 각 (12/15)
     return o, []
 def C1():   # u = 깊이(박스 z-3), v = 높이(박스 y-T)
     o = [(0, 0), (27, 0), (27, -5), (47, -5), (47, 0), (147, 0), (147, -5), (167, -5), (167, 0), (197, 0), (197, DIV_H), (0, DIV_H)]
